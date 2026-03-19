@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="es">  
+<head>  
+<meta charset="UTF-8">  
+<title>Waki</title>  
+<style>  
+/* ===== OCEAN HUNT PRO ===== */
+
+#oceanPantalla .grid{
+    display:grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap:8px;
+    max-width:320px;
+    margin:10px auto;
+}
+
+#oceanPantalla .cell{
+    font-size:24px;
+    background:#3b27a1;
+    padding:12px;
+    border-radius:10px;
+    text-align:center;
+}
+
+/* 🔥 RESALTADO GANADOR */
+#oceanPantalla .highlight{
+    border:3px solid yellow; /* borde amarillo */
+    transform:scale(1.05); /* pequeño aumento para que se note */
+}
+
+body{margin:0;font-family:Arial;background:#6b21a8;color:white;text-align:center;padding-bottom:80px;}  
+.pantalla{display:none;padding:20px;}  
+.activa{display:block;}  
+.top{display:flex;justify-content:space-between;margin-bottom:20px;}  
+.box{background:#ffffff20;padding:10px;border-radius:10px;}  
+button{border:none;padding:12px 20px;border-radius:20px;margin:5px;font-size:16px;cursor:pointer;}  
+.apuesta{background:#3b82f6;color:white;}  
+.apostar{background:#22c55e;color:white;font-size:18px;}  
+.intercambiar{background:#e879f9;color:white;}  
+.nav{position:fixed;bottom:0;width:100%;background:#c084fc;display:flex;justify-content:space-around;padding:12px 0;}  
+.nav button{background:none;color:white;font-size:16px;}  
+input, select{padding:10px;border-radius:10px;border:none;margin:5px;}  
+.resultado{font-size:20px;margin-top:10px;text-shadow:1px 1px 3px black;}  
+button:hover{opacity:0.9;}  
+.fila-botones{display:flex;justify-content:center;gap:20px;margin:15px 0;}  
+#qrImage{max-width:200px;margin-top:10px;border:2px solid white;border-radius:10px;}  
+/* Ruleta */  
+#ruleta{width:300px;height:300px;border-radius:50%;border:12px solid gold;margin:20px auto;display:flex;align-items:center;justify-content:center;font-size:60px;position:relative;background:conic-gradient(green 0deg 9.73deg, red 9.73deg 19.46deg, black 19.46deg 29.19deg, red 29.19deg 38.92deg, black 38.92deg 48.65deg, red 48.65deg 58.38deg, black 58.38deg 68.11deg, red 68.11deg 77.84deg, black 77.84deg 87.57deg, red 87.57deg 97.3deg, black 97.3deg 107.03deg, red 107.03deg 116.76deg, black 116.76deg 126.49deg, red 126.49deg 136.22deg, black 136.22deg 145.95deg, red 145.95deg 155.68deg, black 155.68deg 165.41deg, red 165.41deg 175.14deg, black 175.14deg 184.87deg, red 184.87deg 194.6deg, black 194.6deg 204.33deg, red 204.33deg 214.06deg, black 214.06deg 223.79deg, red 223.79deg 233.52deg, black 233.52deg 243.25deg, red 243.25deg 252.98deg, black 252.98deg 262.71deg, red 262.71deg 272.44deg, black 272.44deg 282.17deg, red 282.17deg 291.9deg, black 291.9deg 301.63deg, red 301.63deg 311.36deg, black 311.36deg 321.09deg, red 321.09deg 330.82deg, black 330.82deg 340.55deg, red 340.55deg 350.28deg, black 350.28deg 360deg);transition: transform 4s ease-out;}  
+.ficha{display:inline-block;width:70px;height:70px;border-radius:50%;line-height:70px;margin:5px;cursor:pointer;border:3px solid white;font-weight:bold;font-size:18px;}  
+.f100{background:#2ecc71;}  
+.f500{background:#3498db;}  
+.f1k{background:#e74c3c;}  
+.f10k{background:#9b59b6;}  
+.f100:hover,.f500:hover,.f1k:hover,.f10k:hover{transform:scale(1.1);}  
+.range-btn{background:gold;}  
+.range-btn:hover{background:#ffd700;}  
+.apuesta-ficha{position:absolute;width:30px;height:30px;border-radius:50%;line-height:30px;text-align:center;font-size:14px;border:2px solid white;pointer-events:none;}  
+.cantidad-btn{background:#3b82f6;color:white;padding:10px 15px;border-radius:15px;margin:3px;}  
+</style>  
+<script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>  
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>  
+</head>  
+<body>  <!-- APUESTAS -->  <div id="apuestas" class="pantalla activa">  
+<div class="top">  
+<div class="box">Coins: <span id="coins"></span></div>  
+<div class="box">Diamantes: <span id="diamantes"></span></div>  
+</div>  
+<h3>Selecciona apuesta</h3>  
+<button class="apuesta" onclick="seleccionar(100)">100</button>  
+<button class="apuesta" onclick="seleccionar(500)">500</button>  
+<button class="apuesta" onclick="seleccionar(1000)">1000</button>  
+<button class="apuesta" onclick="seleccionar(10000)">10000</button>  
+<br><br>  
+<button class="apostar" onclick="apostar()">Apostar</button>  
+<div class="resultado" id="resultado"></div>  
+<br>  
+<h3>Intercambiar Coins → Diamantes</h3>  
+<input id="coinsInput" placeholder="Coins">  
+<button class="intercambiar" onclick="coinsADiamantes()">Intercambiar</button>  
+</div> 
+<!-- JUEGOS -->  
+<div id="juegos" class="pantalla">
+<h2>Juegos</h2>
+
+<div style="display:flex; justify-content:center; gap:15px; flex-wrap:wrap;">
+
+<button onclick="mostrar('ruletaPantalla')" style="background:white;color:black;">
+🎡 Ruleta
+</button>
+
+<button onclick="mostrar('oceanPantalla')" style="background:white;color:black;">
+🌊 Ocean Hunt
+</button>
+
+</div>
+
+</div>
+
+</div>  <!-- RUELTA -->  <div id="ruletaPantalla" class="pantalla">  
+<h1>Ruleta Casino</h1>  
+<h2>Saldo: $<span id="saldoRuleta">0</span></h2>  
+<div id="ruleta"></div>  
+<h3>Selecciona tu ficha</h3>  
+<div>  
+<div class="ficha f100" onclick="seleccionarFicha(100)">🟢100</div>  
+<div class="ficha f500" onclick="seleccionarFicha(500)">🔵500</div>  
+<div class="ficha f1k" onclick="seleccionarFicha(1000)">🔴1K</div>  
+<div class="ficha f10k" onclick="seleccionarFicha(10000)">🟣10K</div>  
+</div>  
+<h3>Selecciona apuesta</h3>  
+<div>  
+<button class="range-btn" onclick="agregarApuesta(0,0,36)">0 → x36</button>  
+<button class="range-btn" onclick="agregarApuesta(1,12,3)">1–12 → x3</button>  
+<button class="range-btn" onclick="agregarApuesta(13,24,3)">13–24 → x3</button>  
+<button class="range-btn" onclick="agregarApuesta(25,36,3)">25–36 → x3</button>  
+</div>  
+<button style="background:green;margin-top:20px;" onclick="apostarTodo()">Apostar</button>  
+<div id="resultadoRuleta"></div>  
+<button style="margin-top:20px;background:#e879f9;" onclick="volverJuegos()">⬅ Volver a Juegos</button>  
+</div>  <!-- PERFIL -->  <div id="mio" class="pantalla">  
+<h3>Jugador</h3>  
+<h2>ID: <span id="iduser"></span></h2>  
+<div style="display:flex; justify-content:center; gap:15px;">  
+  <div class="box">Coins: <span id="coins2"></span></div>  
+  <div class="box">Diamantes: <span id="diamantes2"></span></div>  
+</div>  
+<div class="fila-botones">  
+  <button onclick="mostrar('recargarPantalla')">Recargar</button>  
+  <button onclick="mostrar('retirarPantalla')">Retirar</button>  
+</div>  
+<br>  
+<h3>Convertir Diamantes → Coins</h3>  
+<button class="intercambiar" onclick="diamantesACoins()">Convertir 50%</button>  
+</div>  <!-- RECARGAR -->  <div id="recargarPantalla" class="pantalla">  
+<h2>Recargar Coins</h2>  
+<p>Coins: <span id="coinsRecarga"></span></p>  
+<p>Diamantes: <span id="diamantesRecarga"></span></p>  
+<p>ID: <input id="idRecarga" placeholder="Escribe tu ID"></p>  
+<input type="file" id="qrFile" accept="image/*">  
+<br><br>  
+<button onclick="procesarRecarga()">Recargar</button>  
+<div id="mensajeRecarga" class="resultado"></div>  
+<button onclick="mostrar('mio')">⬅ Volver</button>  
+</div>  <!-- RETIRAR -->  <div id="retirarPantalla" class="pantalla">  
+<h2>Retirar Diamantes</h2>  
+<p>Nombre: <input id="nombreRetiro"></p>  
+<p>Cantidad:   
+<select id="cantidadRetiro">  
+  <option value="500000">500,000</option>  
+  <option value="1000000">1,000,000</option>  
+  <option value="5000000">5,000,000</option>  
+</select></p>  
+<p>Teléfono: <input id="telefonoRetiro"></p>  
+<button onclick="procesarRetiro()">Retirar</button>  
+<br><br>  
+<h3>QR generado:</h3>  
+<canvas id="qrRetiro"></canvas>  
+<div id="mensajeRetiro" class="resultado"></div>  
+<button onclick="mostrar('mio')">⬅ Volver</button>  
+</div
+<!-- OCEAN HUNT -->
+<div id="oceanPantalla" class="pantalla">
+
+<h1>🌊 Ocean Hunt</h1>
+
+<div class="win">WIN: <span id="winOcean">0</span></div>
+
+<div class="grid" id="gridOcean"></div>
+
+<div class="controls">
+    <div>Coins: <span id="coinsOcean">0</span></div>
+    
+    <div>
+        <button onclick="betChangeOcean(-1000)">-</button>
+        <span id="betOcean">1000</span>
+        <button onclick="betChangeOcean(1000)">+</button>
+    </div>
+    
+    <button class="spin" onclick="spinOcean()">GIRAR</button>
+</div>
+
+<br>
+<button onclick="mostrar('juegos')" style="background:#e879f9;">⬅ Volver</button>
+
+</div>
+<!-- MENU -->  <div class="nav">  
+<button onclick="mostrar('apuestas')">🎰 Apuestas</button>  
+<button onclick="mostrar('juegos')">🎮 Juegos</button>  
+<button onclick="mostrar('mio')">👤 Mío</button>  
+</div>  <script>  
+// SALDOS  
+let coins = parseInt(localStorage.getItem("h2o_coins"))||0;  
+let diamantes = parseInt(localStorage.getItem("h2o_diamantes"))||0;  
+let iduser = localStorage.getItem("h2o_id");  
+if(!iduser || iduser.length!=5){iduser=(Math.floor(10000+Math.random()*90000)).toString(); localStorage.setItem("h2o_id",iduser);}  
+document.getElementById("iduser").innerText=iduser;  
+let qrUsados = JSON.parse(localStorage.getItem("qr_usados")||"[]");  
+  
+function actualizar(){  
+document.getElementById("coins").innerText=coins;  
+document.getElementById("diamantes").innerText=diamantes;  
+document.getElementById("coins2").innerText=coins;  
+document.getElementById("diamantes2").innerText=diamantes;  
+document.getElementById("coinsRecarga").innerText=coins;  
+document.getElementById("diamantesRecarga").innerText=diamantes;  
+localStorage.setItem("h2o_coins",coins);  
+localStorage.setItem("h2o_diamantes",diamantes);  
+}  
+  
+// APUESTAS  
+let apuesta=0;  
+function seleccionar(valor){apuesta=valor;}  
+function apostar(){  
+if(apuesta===0){alert("Selecciona una apuesta"); return;}  
+if(coins<apuesta){alert("No tienes coins"); return;}  
+coins-=apuesta; let diez=Math.floor(apuesta*0.10); diamantes+=diez;  
+if(Math.random()>0.5){coins+=apuesta*2; document.getElementById("resultado").innerText="🎉 Ganaste "+apuesta*2+" coins";}  
+else{document.getElementById("resultado").innerText="❌ Perdiste "+apuesta+" coins";}  
+actualizar();  
+}  
+function coinsADiamantes(){let val=parseInt(document.getElementById("coinsInput").value); if(!val||coins<val){alert("No tienes coins"); return;} coins-=val; diamantes+=val; actualizar();}  
+function diamantesACoins(){let convertir=Math.floor(diamantes*0.5); coins+=convertir; diamantes=0; actualizar();}  
+  
+// PANTALLAS  
+function mostrar(p){  
+  document.querySelectorAll(".pantalla").forEach(el=>el.classList.remove("activa"));  
+  document.getElementById(p).classList.add("activa");  
+    
+  // Actualizar saldo de ruleta al entrar  
+  if(p === "ruletaPantalla"){  
+    document.getElementById("saldoRuleta").innerText = coins;  
+  }  
+}  
+  
+// RUELTA  
+let fichaSeleccionada=0; let apuestasRuleta=[];  
+function volverJuegos(){mostrar("juegos"); actualizar();}  
+function seleccionarFicha(valor){fichaSeleccionada=valor; document.getElementById("resultadoRuleta").innerText="Ficha seleccionada: $"+valor;}  
+function agregarApuesta(min,max,multiplicador){  
+if(fichaSeleccionada===0){alert("Selecciona ficha"); return;}  
+if(fichaSeleccionada>coins){alert("No tienes saldo"); return;}  
+apuestasRuleta.push({min,max,multiplicador,ficha:fichaSeleccionada});  
+coins-=fichaSeleccionada;  
+document.getElementById("saldoRuleta").innerText=coins;  
+let ruleta=document.getElementById("ruleta");  
+let fichaDiv=document.createElement("div");  
+fichaDiv.className="apuesta-ficha";  
+fichaDiv.innerText=fichaSeleccionada;  
+fichaDiv.style.top=Math.random()*240+"px";  
+fichaDiv.style.left=Math.random()*240+"px";  
+ruleta.appendChild(fichaDiv);  
+}  
+function girarRuleta(callback){  
+let ruleta=document.getElementById("ruleta");  
+let grados=3600+Math.random()*360;  
+ruleta.style.transform="rotate("+grados+"deg)";  
+setTimeout(()=>{let numero=Math.floor(Math.random()*37); ruleta.innerText=numero; callback(numero);},4000);  
+}  
+function apostarTodo(){  
+if(apuestasRuleta.length===0){alert("Agrega al menos una apuesta"); return;}  
+girarRuleta(function(numero){  
+let totalGanado=0;  
+apuestasRuleta.forEach(a=>{  
+let gano=false;  
+if(a.min===0 && numero===0) gano=true;  
+else if(numero>=a.min && numero<=a.max) gano=true;  
+if(gano) totalGanado+=a.ficha*a.multiplicador;  
+});  
+if(totalGanado>0){coins+=totalGanado; document.getElementById("resultadoRuleta").innerText="🔥 GANASTE $"+totalGanado+" salió "+numero;}  
+else{document.getElementById("resultadoRuleta").innerText="❌ Salió "+numero;}  
+document.getElementById("saldoRuleta").innerText=coins;  
+apuestasRuleta=[];  
+document.querySelectorAll(".apuesta-ficha").forEach(e=>e.remove());  
+actualizar();  
+});  
+}  
+  
+// ----- RECARGAR -----  
+function procesarRecarga(){  
+  let idIngresado=document.getElementById("idRecarga").value.trim();  
+  let fileInput=document.getElementById("qrFile");  
+  let mensaje=document.getElementById("mensajeRecarga");  
+  if(idIngresado!==iduser){mensaje.innerText="Error: ID incorrecto"; return;}  
+  if(fileInput.files.length===0){mensaje.innerText="Sube un archivo QR"; return;}  
+  let file=fileInput.files[0];  
+  let reader=new FileReader();  
+  reader.onload=function(e){  
+    let img=new Image();  
+    img.onload=function(){  
+      let canvas=document.createElement("canvas");  
+      canvas.width=img.width; canvas.height=img.height;  
+      let ctx=canvas.getContext("2d");  
+      ctx.drawImage(img,0,0);  
+      let imageData=ctx.getImageData(0,0,img.width,img.height);  
+      let code=jsQR(imageData.data,img.width,img.height);  
+      if(!code){mensaje.innerText="QR inválido"; return;}  
+      let contenidoQR=code.data;  
+      if(qrUsados.includes(contenidoQR)){mensaje.innerText="Error: QR ya usado"; return;}  
+      qrUsados.push(contenidoQR);  
+      localStorage.setItem("qr_usados",JSON.stringify(qrUsados));  
+      let match=contenidoQR.match(/Coins:(\d+)/);  
+      let cantidadQR=match ? parseInt(match[1]) : 0;  
+      if(cantidadQR<=0){mensaje.innerText="QR inválido"; return;}  
+      coins+=cantidadQR;  
+      actualizar();  
+      mensaje.innerText=`Recarga exitosa +${cantidadQR} coins`;  
+    }  
+    img.src=e.target.result;  
+  }  
+  reader.readAsDataURL(file);  
+}  
+  
+// ----- RETIRAR -----  
+function procesarRetiro(){  
+let nombre=document.getElementById("nombreRetiro").value.trim();  
+let cantidad=parseInt(document.getElementById("cantidadRetiro").value);  
+let telefono=document.getElementById("telefonoRetiro").value.trim();  
+let mensaje=document.getElementById("mensajeRetiro");  
+if(!nombre||!telefono||cantidad<=0){mensaje.innerText="Completa todos los campos"; return;}  
+if(diamantes<cantidad){mensaje.innerText="No tienes suficientes diamantes"; return;}  
+diamantes-=cantidad;  
+actualizar();  
+let info=`Nombre: ${nombre}\nCantidad: ${cantidad}\nTel: ${telefono}\nFecha: ${new Date().toLocaleString()}`;  
+QRCode.toCanvas(document.getElementById("qrRetiro"), info,{width:200},function(error){  
+if(error) mensaje.innerText="Error generando QR";  
+else mensaje.innerText="Retiro exitoso, QR generado";  
+});  
+}  
+// ===== OCEAN HUNT PRO =====
+
+const symbolsOcean = ["🐚","🐋","🐙","🐡","🐬","🦀","🐠"];
+
+const valuesOcean = {
+ "🐚":20,"🐋":10,"🐙":8,"🐡":6,"🐬":5,"🦀":3,"🐠":2
+};
+
+let betOcean = 1000;
+
+const patternsOcean = [
+ [0,1,2,3,4],
+ [5,6,7,8,9],
+ [10,11,12,13,14],
+ [0,6,12,8,4],
+ [10,6,2,8,14],
+ [0,5,10,11,12],
+ [4,9,14,13,12],
+ [5,1,7,3,9]
+];
+
+// CREAR GRID
+function createGridOcean(){
+    let g = document.getElementById("gridOcean");
+    g.innerHTML = "";
+    for(let i=0;i<15;i++){
+        let d = document.createElement("div");
+        d.className = "cell";
+        d.innerText = symbolsOcean[Math.floor(Math.random()*symbolsOcean.length)];
+        g.appendChild(d);
+    }
+}
+
+// ACTUALIZAR COINS
+function actualizarOcean(){
+    document.getElementById("coinsOcean").innerText = coins;
+}
+
+// INTEGRAR CON TU APP
+const mostrarOriginal = mostrar;
+mostrar = function(p){
+    mostrarOriginal(p);
+
+    if(p === "oceanPantalla"){
+        actualizarOcean();
+        createGridOcean();
+    }
+};
+
+// CAMBIO APUESTA
+function betChangeOcean(n){
+    betOcean += n;
+    if(betOcean < 1000) betOcean = 1000;
+    document.getElementById("betOcean").innerText = betOcean;
+}
+
+// GIRAR
+function spinOcean(){
+    if(coins < betOcean){
+        alert("Sin coins suficientes");
+        return;
+    }
+
+    coins -= betOcean;
+    actualizar();
+    actualizarOcean();
+
+    let grid = document.getElementById("gridOcean").children;
+    let spins = 20;
+
+    let anim = setInterval(()=>{
+        for(let i=0;i<grid.length;i++){
+            grid[i].innerText = symbolsOcean[Math.floor(Math.random()*symbolsOcean.length)];
+            grid[i].classList.remove("highlight");
+        }
+
+        spins--;
+
+        if(spins <= 0){
+            clearInterval(anim);
+            checkWinOcean();
+        }
+    },80);
+}
+
+// VERIFICAR GANANCIA (CORREGIDO)
+function checkWinOcean(){
+    let grid = document.getElementById("gridOcean").children;
+    let totalWin = 0;
+
+    patternsOcean.forEach(pattern=>{
+        let first = grid[pattern[0]].innerText;
+        let count = 0;
+
+        pattern.forEach(i=>{
+            if(grid[i].innerText === first){
+                count++;
+            }
+        });
+
+        // 🔥 SOLO GANAR SI HAY PATRÓN REAL
+        if(count >= 3){
+
+            let mult = 0;
+            if(count == 3) mult = valuesOcean[first] * 0.5;
+            if(count == 4) mult = valuesOcean[first] * 1.2;
+            if(count >= 5) mult = valuesOcean[first] * 2;
+
+            let win = mult * (betOcean/10);
+            totalWin += win;
+
+            // 🔥 MARCAR GANADORES
+            pattern.forEach(i=>{
+                if(grid[i].innerText === first){
+                    grid[i].classList.add("highlight");
+                }
+            });
+        }
+    });
+
+    coins += Math.floor(totalWin);
+
+    actualizar();
+    actualizarOcean();
+
+    document.getElementById("winOcean").innerText = Math.floor(totalWin);
+}  
+actualizar();  
+
+</script>  </body>  
+</html> 
